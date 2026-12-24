@@ -56,6 +56,9 @@ async function launch(extension,profile,fn){
       const c=await context.newPage(),x=await context.newPage(),g=await context.newPage(),gh=await context.newPage(),popup=await context.newPage();
       await c.goto('https://claude.ai/settings/usage');await x.goto('https://chatgpt.com/settings/usage?tab=overview');
       await g.goto('https://gemini.google.com/usage');await gh.goto('https://github.com/settings/copilot/features');
+      // The fixture-only manifest uses REQUIRED host permissions (to avoid a live permission prompt).
+      // Enable all fixture providers before opening the popup so it never tries to revoke required grants.
+      await context.serviceWorkers()[0].evaluate(()=>chrome.storage.local.set({prefsV12:{enabled:['claude','codex','gemini','copilot']}}));
       await popup.goto('chrome-extension://'+id+'/popup.html');
       await popup.getByRole('heading',{name:'Your platforms'}).waitFor();
       // Confirm native read independently of UI startup, and report only fixture result kinds on failure.
@@ -70,9 +73,6 @@ async function launch(extension,profile,fn){
       await popup.getByText('82%',{exact:true}).waitFor({timeout:15000});
       const d=await popup.evaluate(()=>chrome.storage.local.get(['usage_claude','usage_codex']));
       assert.equal(d.usage_claude.metrics[0].remaining,65);assert.equal(d.usage_codex.metrics[0].remaining,82);
-      await popup.getByRole('button',{name:'Manage',exact:true}).click();
-      for(const name of ['Gemini','GitHub Copilot']){await popup.getByRole('checkbox',{name:'Enable '+name}).click();await popup.getByRole('checkbox',{name:'Disable '+name}).waitFor();}
-      await popup.getByRole('button',{name:'Overview',exact:true}).click();await popup.getByRole('button',{name:'Refresh all'}).click();
       await popup.getByText('70%',{exact:true}).waitFor({timeout:15000});await popup.getByText('63%',{exact:true}).waitFor({timeout:15000});
       const newData=await popup.evaluate(()=>chrome.storage.local.get(['usage_gemini','usage_copilot']));
       assert.equal(newData.usage_gemini.metrics[0].remaining,70);assert.equal(newData.usage_copilot.metrics[1].remaining,63);
