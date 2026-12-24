@@ -22,6 +22,10 @@ const root=path.resolve(__dirname,'..');
   r=await pageRead('https://chatgpt.com/settings/usage?tab=overview','codex','<main><p>5-hour usage limit</p><p>5 hours until reset</p><p>75% remaining</p><p>Weekly limit</p><p>20% remaining</p></main>');assert.equal(r.data.sessionRemaining,75);assert.equal(r.data.weeklyRemaining,20);
   r=await pageRead('https://chatgpt.com/settings/usage?tab=overview','codex','<main><p>5 小時用量上限</p><p>每週上限</p><p>36%</p></main>');assert.equal(r.data.sessionRemaining,null);assert.equal(r.data.weeklyRemaining,36);
   r=await pageRead('https://chatgpt.com/c/fictional','codex','<main><p>5-hour usage limit</p><p>75% remaining</p></main>');assert.equal(r.kind,'noPage');
-  console.log('PASS 7 actual Chromium DOM cases: English/Chinese Claude + Codex, overlay scope, route refusal, missing field and hidden content exclusion');
+  r=await pageRead('https://gemini.google.com/usage','gemini','<main><h1>用量限制</h1><ul aria-label="用量期間"><li>目前用量<br>info<br>已使用 31%<br>重設時間：下午8:10</li><li>每週上限<br>重設時間：12月30日下午5:10<br>已使用 42%</li><li hidden>目前用量<br>已使用 99%</li></ul></main>');assert.equal(r.data.session,31);assert.equal(r.data.weekly,42);
+  r=await pageRead('https://gemini.google.com/app','gemini','<ul aria-label="用量期間"><li>目前用量<br>已使用 10%</li></ul>');assert.equal(r.kind,'noPage');
+  r=await pageRead('https://github.com/settings/copilot/features','copilot','<main><div><h3>Usage</h3></div><div><ul><li class="Box-row">Inline suggestions<br>12% used</li><li class="Box-row">Included credits<br>37% used</li><li hidden>Included credits<br>99% used</li></ul></div><div>Other budget 93% used</div></main>');assert.equal(r.data.inline,12);assert.equal(r.data.credits,37);
+  r=await pageRead('https://github.com/chunchunl/fictional','copilot','<div><h3>Usage</h3></div><div><ul><li>Included credits<br>37% used</li></ul></div>');assert.equal(r.kind,'noPage');
+  console.log('PASS 11 actual Chromium DOM cases: Claude, Codex, Gemini, Copilot; overlay scope, route refusal, missing field and hidden content exclusion');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

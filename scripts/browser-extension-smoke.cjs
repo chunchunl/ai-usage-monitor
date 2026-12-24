@@ -27,15 +27,13 @@ async function launch(extension,profile,fn){
       await popup.getByRole('checkbox',{name:'Enable Gemini'}).click();
       await popup.getByRole('checkbox',{name:'Disable Gemini'}).waitFor();
       await popup.getByRole('button',{name:'Overview',exact:true}).click();
-      await popup.locator('#manual-gemini').fill('0');
-      await popup.locator('.card').filter({has:popup.getByText('Gemini',{exact:true})}).getByRole('button',{name:'Save entry'}).click();
-      await popup.getByText('0%',{exact:true}).waitFor();
-      await popup.reload();await popup.getByText('0%',{exact:true}).waitFor();
-      assert.equal(await popup.evaluate(async()=> (await chrome.storage.local.get('usage_gemini')).usage_gemini.metrics[0].remaining),0);
+      assert.equal((await popup.evaluate(()=>chrome.runtime.sendMessage({action:'readUsage',target:'gemini'}))).kind,'permission');
+      await popup.reload();await popup.getByText('Gemini',{exact:true}).waitFor();
+      assert.equal(await popup.locator('input[id^="manual-"]').count(),0);
       assert.deepEqual(errors,[]);
-      console.log('PASS native extension: install, worker responding, no initial host access, actual manual entry and persistent Chrome storage');
+      console.log('PASS native extension: install, worker responding, no initial host access, new-provider permission gating and persistent preferences');
     });
-    // For a second isolated test ONLY, pregrant the two fixture origins via a separate
+    // For a second isolated test ONLY, pregrant the fixture origins via a separate
     // copy of the manifest. No real browser session or production manifest is changed.
     const fixtureExtension=path.join(temp,'fixture-extension');fs.mkdirSync(fixtureExtension);
     for(const file of ['manifest.json','background.js','popup.html','popup.js','popup.css','icons','lib','_locales'])fs.cpSync(path.join(root,file),path.join(fixtureExtension,file),{recursive:true});
@@ -45,6 +43,8 @@ async function launch(extension,profile,fn){
       const fixtures={
         'https://claude.ai/settings/usage':'<main><p>Current session</p><p>Resets in an hour</p><p>35% used</p><p>All models</p><p>72% used</p></main>',
         'https://chatgpt.com/settings/usage?tab=overview':'<main><p>5-hour usage limit</p><p>82% remaining</p><p>Weekly limit</p><p>16% remaining</p></main>',
+        'https://gemini.google.com/usage':'<main><ul aria-label="用量期間"><li>目前用量<br>已使用 30%<br>重設時間：下午8:10</li><li>每週上限<br>已使用 40%</li></ul></main>',
+        'https://github.com/settings/copilot/features':'<main><div><h3>Usage</h3></div><div><ul><li>Inline suggestions<br>12% used</li><li>Included credits<br>37% used</li></ul></div></main>',
         'https://claude.ai/new':'<main><p>Current session</p><p>99% used</p></main>'
       };
       // All web requests in this isolated context are intercepted; fixture hosts never receive account data.
@@ -53,13 +53,20 @@ async function launch(extension,profile,fn){
         if(body)await route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset=utf-8>'+body});
         else await route.abort();
       });
-      const c=await context.newPage(),x=await context.newPage(),popup=await context.newPage();
+      const c=await context.newPage(),x=await context.newPage(),g=await context.newPage(),gh=await context.newPage(),popup=await context.newPage();
       await c.goto('https://claude.ai/settings/usage');await x.goto('https://chatgpt.com/settings/usage?tab=overview');
+      await g.goto('https://gemini.google.com/usage');await gh.goto('https://github.com/settings/copilot/features');
       await popup.goto('chrome-extension://'+id+'/popup.html');
       await popup.getByText('65%',{exact:true}).waitFor({timeout:15000});
       await popup.getByText('82%',{exact:true}).waitFor({timeout:15000});
       const d=await popup.evaluate(()=>chrome.storage.local.get(['usage_claude','usage_codex']));
       assert.equal(d.usage_claude.metrics[0].remaining,65);assert.equal(d.usage_codex.metrics[0].remaining,82);
+      await popup.getByRole('button',{name:'Manage',exact:true}).click();
+      for(const name of ['Gemini','GitHub Copilot']){await popup.getByRole('checkbox',{name:'Enable '+name}).click();await popup.getByRole('checkbox',{name:'Disable '+name}).waitFor();}
+      await popup.getByRole('button',{name:'Overview',exact:true}).click();await popup.getByRole('button',{name:'Refresh all'}).click();
+      await popup.getByText('70%',{exact:true}).waitFor({timeout:15000});await popup.getByText('63%',{exact:true}).waitFor({timeout:15000});
+      const newData=await popup.evaluate(()=>chrome.storage.local.get(['usage_gemini','usage_copilot']));
+      assert.equal(newData.usage_gemini.metrics[0].remaining,70);assert.equal(newData.usage_copilot.metrics[1].remaining,63);
       await c.goto('https://claude.ai/new');
       assert.equal((await popup.evaluate(()=>chrome.runtime.sendMessage({action:'readUsage',target:'claude'}))).kind,'noPage');
       console.log('PASS native fixture-only pregrant: real chrome.scripting injection, normalized display/storage and conversation-route refusal');
