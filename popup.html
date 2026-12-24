@@ -1,214 +1,45 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>AI 使用量監控</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    width: 340px;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: #1a1a1a; color: #e8e6e0; padding: 16px;
-  }
-
-  /* Header */
-  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .header-left { display: flex; align-items: center; gap: 8px; }
-  .logo { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; }
-  .logo.claude { background: linear-gradient(135deg, #cc785c, #b05a3a); }
-  .logo.codex  { background: linear-gradient(135deg, #10a37f, #0d8a6b); }
-  h1 { font-size: 15px; font-weight: 600; color: #f0ede8; }
-  .badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
-  .badge.claude { background: #1e3a5f; color: #7eb8f7; }
-  .badge.codex  { background: #0d2e24; color: #10a37f; }
-  .refresh-btn { background: none; border: 1px solid #3a3a3a; color: #888; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 4px; transition: all 0.2s; }
-  .refresh-btn:hover { border-color: #555; color: #bbb; background: #2a2a2a; }
-
-  /* Tabs */
-  .tabs { display: flex; gap: 4px; margin-bottom: 14px; background: #252525; border-radius: 10px; padding: 4px; }
-  .tab {
-    flex: 1; padding: 7px 0; border: none; border-radius: 7px;
-    font-size: 13px; font-weight: 500; cursor: pointer;
-    background: transparent; color: #666; transition: all 0.2s;
-  }
-  .tab.active.claude { background: #2a1f1a; color: #cc785c; }
-  .tab.active.codex  { background: #0d2e24; color: #10a37f; }
-  .tab:not(.active):hover { color: #aaa; background: #2e2e2e; }
-
-  /* Status bar */
-  .status-bar { display: flex; align-items: center; gap: 6px; background: #252525; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; }
-  .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: #888; }
-  .status-dot.ok.claude { background: #cc785c; }
-  .status-dot.ok.codex  { background: #10a37f; }
-  .status-dot.warn { background: #ef9f27; }
-  .status-dot.err  { background: #e24b4a; }
-  .status-text { color: #888; flex: 1; }
-  .open-link { text-decoration: none; font-size: 11px; white-space: nowrap; }
-  .open-link.claude { color: #cc785c; }
-  .open-link.codex  { color: #10a37f; }
-  .open-link:hover { text-decoration: underline; }
-
-  /* Metrics grid */
-  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .metric { background: #252525; border-radius: 10px; padding: 12px 14px; }
-  .metric-label { font-size: 11px; color: #888; margin-bottom: 4px; }
-  .metric-val { font-size: 24px; font-weight: 600; color: #f0ede8; }
-  .metric-sub { font-size: 11px; color: #666; margin-top: 2px; }
-
-  /* Card */
-  .card { background: #252525; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
-  .section-label { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
-  .usage-row { margin-bottom: 14px; }
-  .usage-row:last-child { margin-bottom: 0; }
-  .row-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-  .row-title { font-size: 13px; color: #d0cdc8; font-weight: 500; }
-  .row-sub { font-size: 11px; color: #666; }
-  .row-pct { font-size: 13px; font-weight: 600; }
-  .bar-bg { width: 100%; height: 5px; border-radius: 3px; background: #333; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
-
-  /* Extra card rows */
-  .extra-row { display: flex; align-items: center; justify-content: space-between; }
-  .extra-title { font-size: 13px; color: #d0cdc8; }
-  .extra-sub { font-size: 11px; color: #666; margin-top: 2px; }
-  .extra-val { font-size: 14px; font-weight: 600; color: #f0ede8; }
-
-  /* Footer */
-  .footer { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
-  .fdot { width: 5px; height: 5px; border-radius: 50%; background: #444; }
-  .fdot.live { background: #1D9E75; }
-  .footer-text { font-size: 11px; color: #555; }
-
-  .spin { animation: spin 0.6s linear; }
-  @keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
-
-  .hidden { display: none !important; }
-  .reset-item { margin-top: 10px; }
-
-  .panel { display: none; }
-  .panel.active { display: block; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Usage Monitor</title>
+<link rel="stylesheet" href="popup.css">
 </head>
 <body>
-
-<!-- Header -->
-<div class="header">
-  <div class="header-left">
-    <div class="logo claude" id="header-logo">C</div>
-    <h1>AI 使用量監控</h1>
-    <span class="badge claude" id="header-badge">Claude</span>
-  </div>
-  <button class="refresh-btn" id="refresh-btn">
-    <span id="spin-icon" style="display:inline-block">↻</span> 更新
-  </button>
+<div class="sticky-top">
+<header class="masthead">
+  <div class="brand"><img src="icons/icon48.png" alt="" class="brand-icon"><div><h1 data-t="title"></h1><p data-t="subtitle"></p></div></div>
+  <button id="refresh" class="icon-button" type="button" data-t="refresh"></button>
+</header>
+<nav class="nav" aria-label="Views">
+  <button id="overview-tab" class="selected" type="button" aria-pressed="true" data-t="overview"></button>
+  <button id="manage-tab" type="button" aria-pressed="false" data-t="manage"></button>
+</nav>
 </div>
-
-<!-- Tabs -->
-<div class="tabs">
-  <button class="tab active claude" id="tab-claude">🟠 Claude</button>
-  <button class="tab codex"         id="tab-codex" >🟢 Codex</button>
-</div>
-
-<!-- Status bar -->
-<div class="status-bar">
-  <div class="status-dot" id="status-dot"></div>
-  <span class="status-text" id="status-text">讀取中...</span>
-  <a class="open-link claude" id="open-link" href="https://claude.ai/settings/usage" target="_blank">開啟設定頁 →</a>
-</div>
-
-<!-- ===== CLAUDE PANEL ===== -->
-<div class="panel active" id="panel-claude">
-  <div class="metrics">
-    <div class="metric"><div class="metric-label">本次 Session</div><div class="metric-val" id="c-m-session">—</div></div>
-    <div class="metric"><div class="metric-label">本週 All Models</div><div class="metric-val" id="c-m-weekly">—</div></div>
-  </div>
-  <div class="card">
-    <div class="section-label">用量進度</div>
-    <div class="usage-row">
-      <div class="row-top">
-        <div><div class="row-title">本次 Session</div><div class="row-sub" id="c-session-reset">—</div></div>
-        <div class="row-pct" id="c-pct-session">—</div>
-      </div>
-      <div class="bar-bg"><div class="bar-fill" id="c-bar-session" style="width:0%"></div></div>
+<main>
+  <section id="overview">
+    <div class="topline"><h2 data-t="dashboard"></h2><span id="count" class="count"></span></div>
+    <div id="live" class="live" role="status" aria-live="polite"></div>
+    <div id="cards" class="cards"></div>
+  </section>
+  <section id="manage" hidden>
+    <div class="topline"><h2 data-t="platforms"></h2><span class="count" data-t="local"></span></div>
+    <p class="intro" data-t="manageIntro"></p>
+    <div id="platform-list"></div>
+    <div class="options">
+      <h2 data-t="preferences"></h2>
+      <label for="language" data-t="language"></label><select id="language"><option value="auto" data-t="system"></option><option value="en">English</option><option value="zh_TW">繁體中文</option></select>
+      <label for="theme" data-t="theme"></label><select id="theme"><option value="auto" data-t="system"></option><option value="light" data-t="light"></option><option value="dark" data-t="dark"></option></select>
+      <label for="threshold" data-t="lowThreshold"></label><select id="threshold"><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option></select>
+      <label for="history" data-t="recordHistory"></label><input id="history" type="checkbox">
+      <p class="small full" data-t="historyPrivacy"></p>
     </div>
-    <div class="usage-row">
-      <div class="row-top">
-        <div><div class="row-title">All Models（週）</div><div class="row-sub" id="c-weekly-reset">—</div></div>
-        <div class="row-pct" id="c-pct-weekly">—</div>
-      </div>
-      <div class="bar-bg"><div class="bar-fill" id="c-bar-weekly" style="width:0%"></div></div>
-    </div>
-    <div class="usage-row hidden" id="c-design-row">
-      <div class="row-top">
-        <div><div class="row-title">Claude Design</div><div class="row-sub" id="c-design-sub">—</div></div>
-        <div class="row-pct" id="c-pct-design">—</div>
-      </div>
-      <div class="bar-bg"><div class="bar-fill" id="c-bar-design" style="width:0%"></div></div>
-    </div>
-  </div>
-  <div class="card hidden" id="c-reset-card">
-    <div class="section-label">上限重設</div>
-    <div class="extra-row">
-      <div><div class="extra-title">可用次數</div><div class="extra-sub">可提前補滿用量額度</div></div>
-      <div class="extra-val" id="c-reset-available">—</div>
-    </div>
-    <div id="c-reset-list"></div>
-  </div>
-  <div class="card hidden" id="c-routine-card">
-    <div class="section-label">附加功能</div>
-    <div class="extra-row">
-      <div><div class="extra-title">每日 Routine 執行</div><div class="extra-sub">今日已使用次數</div></div>
-      <div class="extra-val" id="c-routine">— / 25</div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== CODEX PANEL ===== -->
-<div class="panel" id="panel-codex">
-  <div class="metrics">
-    <div class="metric">
-      <div class="metric-label">5小時 Session 剩餘</div>
-      <div class="metric-val" id="x-m-session">—</div>
-      <div class="metric-sub" id="x-session-reset-top">—</div>
-    </div>
-    <div class="metric">
-      <div class="metric-label">每週剩餘</div>
-      <div class="metric-val" id="x-m-weekly">—</div>
-      <div class="metric-sub" id="x-weekly-reset-top">—</div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="section-label">用量進度（剩餘）</div>
-    <div class="usage-row">
-      <div class="row-top">
-        <div><div class="row-title">5小時使用情況限制</div><div class="row-sub" id="x-session-reset">—</div></div>
-        <div class="row-pct" id="x-pct-session">—</div>
-      </div>
-      <div class="bar-bg"><div class="bar-fill" id="x-bar-session" style="width:0%"></div></div>
-    </div>
-    <div class="usage-row">
-      <div class="row-top">
-        <div><div class="row-title">每週用量上限</div><div class="row-sub" id="x-weekly-reset">—</div></div>
-        <div class="row-pct" id="x-pct-weekly">—</div>
-      </div>
-      <div class="bar-bg"><div class="bar-fill" id="x-bar-weekly" style="width:0%"></div></div>
-    </div>
-  </div>
-  <div class="card hidden" id="x-reset-card">
-    <div class="section-label">用量上限重設</div>
-    <div class="extra-row">
-      <div><div class="extra-title">可用次數</div><div class="extra-sub">可恢復 5 小時或每週用量額度</div></div>
-      <div class="extra-val" id="x-reset-available">—</div>
-    </div>
-  </div>
-</div>
-
-<!-- Footer -->
-<div class="footer">
-  <div class="fdot" id="fdot"></div>
-  <span class="footer-text" id="update-time">尚未同步</span>
-</div>
-
+  </section>
+</main>
+<footer class="footer"><span class="privacy-dot"></span><span data-t="footer"></span><span>v1.2.0</span></footer>
+<script src="lib/usage-core.js"></script>
+<script src="lib/i18n.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

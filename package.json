@@ -1,14 +1,16 @@
 {
   "name": "ai-usage-monitor",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "同時監控 Claude 與 Codex 的使用量狀態（Chrome 擴充功能）",
   "scripts": {
     "test": "node --test",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:browser": "node scripts/browser-popup-smoke.cjs && node scripts/browser-parser-smoke.cjs"
   },
   "devDependencies": {
     "eslint": "^9.39.5",
-    "globals": "^15.15.0"
+    "globals": "^15.15.0",
+    "playwright": "1.62.1"
   }
 }

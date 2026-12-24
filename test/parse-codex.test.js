@@ -44,3 +44,19 @@ test('codex: 不接受其他網址或對話中的用量路徑', () => {
   assert.equal(isCodexUsagePage('https://chatgpt.com/c/example?next=/settings/usage'), false);
   assert.equal(isCodexUsagePage('not-a-url'), false);
 });
+
+test('Codex row boundary prevents a missed session from reading weekly',()=>{
+  const d=parseCodex(['5-hour usage limit','Weekly limit','50% remaining']);
+  assert.equal(d.sessionRemaining,null);assert.equal(d.weeklyRemaining,50);
+});
+test('Codex rejects used-as-remaining and invalid values; preserves zero',()=>{
+  assert.equal(parseCodex(['Weekly limit','50% used']).weeklyRemaining,null);
+  assert.equal(parseCodex(['Weekly limit','120%']).weeklyRemaining,null);
+  assert.equal(parseCodex(['Weekly limit','0%']).weeklyRemaining,0);
+});
+test('Codex reset text may start with duration of 5 hours',()=>{
+  assert.equal(parseCodex(['5-hour limit','5 hours until reset','98% remaining']).sessionResetText,'5 hours until reset');
+});
+test('Codex ignores unrelated Available count',()=>{
+  assert.equal(parseCodex(['Available 10','5-hour limit','40%']).resetAvailable,null);
+});

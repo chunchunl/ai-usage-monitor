@@ -72,3 +72,13 @@ test('claude: 不接受其他網址或對話中的用量路徑', () => {
   assert.equal(isClaudeUsagePage('https://claude.ai/c/example?next=/settings/usage'), false);
   assert.equal(isClaudeUsagePage('not-a-url'), false);
 });
+
+test('Claude row boundary prevents weekly quota from being mistaken for current session', () => {
+  const d=parseClaude(['Current session','All models','Resets tomorrow','40% used']);
+  assert.equal(d.session,null); assert.equal(d.weekly,40);
+});
+test('Claude rejects impossible and remaining-as-used values',()=>{
+  assert.equal(parseClaude(['Current session','130% used']).session,null);
+  assert.equal(parseClaude(['Current session','25% remaining']).session,null);
+  assert.equal(parseClaude(['Current session','0% used']).session,0);
+});

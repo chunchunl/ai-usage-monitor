@@ -1,14 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "AI 使用量監控",
-  "version": "1.1",
-  "description": "同時監控 Claude 與 Codex 的使用量狀態",
+  "name": "__MSG_extensionName__",
+  "version": "1.2.0",
+  "description": "__MSG_extensionDescription__",
   "permissions": [
-    "storage"
-  ],
-  "host_permissions": [
-    "https://claude.ai/*",
-    "https://chatgpt.com/*"
+    "storage",
+    "scripting"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -17,7 +14,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "AI 使用量監控"
+    "default_title": "__MSG_extensionName__"
   },
   "icons": {
     "16": "icons/icon16.png",
@@ -27,26 +24,9 @@
   "background": {
     "service_worker": "background.js"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://claude.ai/*"
-      ],
-      "js": [
-        "lib/parse-claude.js",
-        "content_claude.js"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "https://chatgpt.com/*"
-      ],
-      "js": [
-        "lib/parse-codex.js",
-        "content_codex.js"
-      ],
-      "run_at": "document_idle"
-    }
+  "default_locale": "en",
+  "optional_host_permissions": [
+    "https://claude.ai/*",
+    "https://chatgpt.com/*"
   ]
 }
