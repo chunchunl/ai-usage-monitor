@@ -1,48 +1,73 @@
-# AI Usage Monitor｜Claude / Codex 用量監控
+# AI Usage Monitor
 
-A local-first Chrome extension for checking Claude and Codex usage limits in one popup.
+**One dashboard for your AI usage.** A local-first Chrome extension with English and Traditional Chinese support. Select the services you use, check remaining allowances and keep your data on your device.
 
-把 Claude 與 Codex 的用量、重設時間集中在一個小視窗，不必在不同服務間反覆切換。
+## Interface preview
 
-## 功能 Features
+Screenshots from a browser smoke test with **fictional usage data and simulated extension permissions**, not live account data.
 
-- Claude：目前工作階段與每週已使用比例、重設時間；頁面提供時顯示額外額度。
-- Codex：5 小時與每週剩餘比例、重設時間。
-- 讀取已登入服務的用量畫面；顯示上次同步時間，讀取失敗時提示使用者。
-- 本機快取、無自建伺服器、無 API Key；不會自動購買或重設額度。
+| Overview | Manage platforms |
+| --- | --- |
+| ![Overview](docs/preview-overview.png) | ![Manage](docs/preview-manage.png) |
 
-## 安裝 Installation（Chrome，開發者模式）
+## Supported services
 
-1. 在 GitHub 點 Code → Download ZIP，解壓縮。
-2. 開啟 `chrome://extensions`，啟用「開發人員模式」。
-3. 選擇「載入未封裝項目」，選取含 `manifest.json` 的資料夾。
-4. 登入您自己的 Claude／ChatGPT 帳號，開啟用量設定頁：
-   - [Claude usage](https://claude.ai/settings/usage)
-   - [Codex usage](https://chatgpt.com/settings/usage?tab=overview)
-5. 點選擴充功能圖示，切換服務並按更新。沒有資料時，請先開啟對應用量頁。
+| Service | How to read | Available information |
+| --- | --- | --- |
+| Claude | Optional access, read-only | Remaining session / weekly allowance; optional details if shown |
+| Codex | Optional access, read-only | Remaining 5-hour / weekly allowance; optional reset availability |
+| Cursor | Manual entry | Enter the remaining percentage if the official dashboard provides it |
+| Gemini | Manual entry | Open the official usage-limit settings and enter a verified percentage |
+| GitHub Copilot | Manual entry | Enter a remaining percentage based on your own allowance/usage |
 
-不需 npm 或 API Key 即可安裝。這是未上 Chrome 線上應用程式商店的原始碼版本。
+**Manual platforms do not auto-sync.** Provider plans differ; exact remaining quota may be unavailable. Do not enter a guessed value. The extension does not combine unlike quotas or make predictions. Live account validation for new adapters remains a future task. Claude and Codex parsing is tested using fictional bilingual fixtures, not a claim of compatibility with every account/plan.
 
-## 隱私與限制 Privacy & limitations
+### Features
 
-- 擴充功能向 Chrome 要求 `storage` 與兩個服務網域的存取權，為支援站內單頁應用程式導航，內容腳本在對應網域載入；實際讀取頁面文字前，會檢查是否為支援的用量設定頁。
-- 僅儲存解析後的用量欄位、重設文字、方案名稱（若頁面有提供）及同步時間至 `chrome.storage.local`；不儲存對話全文、不傳送資料至任何外部伺服器。
-- 本機快取不是即時資料。服務商更改頁面、語言、方案或額度定義時，解析可能失效；請以服務商官方用量頁為準。
-- 這不是 Anthropic 或 OpenAI 的官方工具，不代表服務商保證的 API 或計費資訊。
-- 移除擴充功能可清除該安裝的本機資料；請勿分享含自己帳號用量的截圖。
+- A compact dashboard with consistent **remaining** percentages (Claude used → remaining; Codex directly remaining).
+- Enable/disable and reorder platforms; optional site access for each automatic provider.
+- English/Traditional Chinese interface with system-language detection, light/dark/system theme.
+- Explicit cached, stale, manual, unknown, permission, and read-error states; last-read time and original reset text.
+- Configurable low-remaining warning in the dashboard, optional local history (up to 200 entries per platform, 30 days); clear on disable/revoke.
+- No API keys, backend, automatic purchase, quota reset, or external telemetry.
 
-## 開發與貢獻 Development
+## Install (Chrome, developer mode)
 
-Node.js 22+：
+1. Download the repository ZIP, extract it, open `chrome://extensions`, enable Developer mode.
+2. Choose Load unpacked and select the directory containing `manifest.json`. No npm install is required to use the extension.
+3. Open the extension; Manage platforms, then choose Allow access for Claude and/or Codex only if you want automatic reads. Open the appropriate official usage page in one tab, then refresh.
+   - [Claude](https://claude.ai/settings/usage)
+   - [Codex](https://chatgpt.com/settings/usage?tab=overview)
+4. For manual services, open the official page and enter only a known remaining percentage. Unknown is deliberately blank.
+
+The extension is not listed on the Chrome Web Store. v1.2 drops v1.1's background page observers and does not reuse old unchecked cache; open the popup to refresh enabled authorized services, or press Refresh. Multiple eligible usage tabs are refused rather than guessing which account is intended.
+
+## 中文使用說明
+
+本機優先的 AI 額度中心，支援繁體中文／英文、深淺色及平台選擇與排序。Claude、Codex 授權後開啟官方使用量頁，即可從小視窗唯讀更新；Cursor、Gemini、GitHub Copilot 目前為**手動記錄**，尚未驗證自動解析，不會模擬或猜測額度。缺資料顯示未知；低額度提醒在面板內顯示，不是持續背景通知。重設時間保留服務商原文，避免錯誤轉換時區。
+
+在 GitHub 下載 ZIP 解壓，開啟 `chrome://extensions`、啟用開發人員模式、載入未封裝項目，選取含 manifest 的資料夾，不需安裝 npm 或輸入 API Key。管理頁可選擇平台、設定語言、外觀、低額度門檻、歷史紀錄。停用平台會清除該平台的用量與歷史並撤銷相應權限；關閉歷史會清除所有歷史。
+
+## Privacy / 隱私
+
+- Only `storage` and `scripting` are required. Claude and Codex origins are optional and individually requested. The extension executes its read only on the specific supported usage route when the popup is opened/refreshed; for Claude settings overlay, only a visible dialog is read. It does not read other conversations, cookies, credentials or API tokens, and no full page text is returned from the content read.
+- Only normalized fields, original reset text, timestamps, optional history and local UI preferences are stored in `chrome.storage.local`. No external analytics/server requests. The official page links open separately when selected.
+- 本機快取非即時資料，超過 15 分鐘的自動讀取標示已過期；手動紀錄標示為手動且附日期。服務商改版、方案、語言差異可能造成解析失效；請以官方頁為準。
+- Not affiliated with Anthropic, OpenAI, Cursor, Google or GitHub. Third-party pages can change; please report only sanitized fictional or redacted examples, never account data.
+
+## Development
+
+Node.js 22+:
 ```sh
 npm ci
 npm test
 npm run lint
+npx playwright install chromium --only-shell
+npm run test:browser
 ```
 
-Manifest V3、Vanilla JavaScript、CSS、Node.js `node:test`、ESLint。解析器獨立於顯示介面，測試使用虛構資料。歡迎以去識別化的欄位格式提出 Issue／PR（不要貼帳號、用量、個人資訊或真實登入畫面）。
+Manifest V3, Vanilla JavaScript, CSS, `node:test`, ESLint. Provider registry & normalization in `lib/usage-core.js`, provider parsers in `lib/parse-*.js`, translation keys in `lib/i18n.js`. The browser tests exercise the real popup UI against mocked extension APIs and the real DOM-reader function using intercepted fictional HTML pages. The native-extension test runs in a separate blank Chromium profile and checks default no-host access and actual extension storage. A second test-only manifest pregrants only fixture origins to exercise real script injection into intercepted fictional pages. Run with `npx playwright install chromium` then `npm run test:extension`. Actual user-granted permission dialogs and authenticated provider page compatibility still require separate validation. Every new automatic adapter needs verified source scope, provider metric semantics, bilingual fixtures, optional scoped permissions and explicit unsupported-page handling.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
