@@ -1,9 +1,8 @@
 /* global UsageCore, UsageTranslations */
-const { providers, byId, prefs, percent, manualSnapshot, freshness, lowest, appendHistory } = UsageCore;
+const { providers, byId, prefs, percent, freshness, lowest, appendHistory } = UsageCore;
 const $ = id => document.getElementById(id);
 let settings = prefs(), data = {}, histories = {}, permissions = {}, statuses = {}, revisions = {}, active = 'overview';
 let storageQueue = Promise.resolve();
-const drafts = {};
 function locale() { return settings.language === 'auto' ? (chrome.i18n.getUILanguage().toLowerCase().startsWith('zh') ? 'zh_TW' : 'en') : settings.language; }
 const t = key => UsageTranslations[locale()][key] ?? key;
 function dateText(at) {
@@ -43,37 +42,23 @@ function addDetails(card,s,p){
   if(settings.history){d.append(el('p','',t('history')));if(!hist.length)d.append(el('p','small',t('noHistory')));else for(const e of hist.slice(-5).reverse())d.append(el('p','small',dateText(e.at)+' · '+e.values.map(x=>t(x.key)+': '+(x.remaining??'—')+'%').join(' / ')));}
   card.append(d);
 }
-function manualForm(p,s){
-  const form=el('form','manual-form');const val=el('input');val.type='number';val.min='0';val.max='100';val.step='any';val.required=true; val.id='manual-'+p.id;
-  const resp=el('label','',t('remaining'));resp.htmlFor=val.id;
-  if(s?.metrics?.[0]?.remaining!=null)val.value=String(s.metrics[0].remaining);
-  if(drafts[p.id]) val.value=drafts[p.id].value;
-  const reset=el('input');reset.id='reset-'+p.id;reset.maxLength=100;reset.value=drafts[p.id]?.reset??s?.metrics?.[0]?.reset??'';const rl=el('label','',t('reset'));rl.htmlFor=reset.id;
-  form.append(resp,val,rl,reset);
-  form.addEventListener('input',()=>{ drafts[p.id]={value:val.value,reset:reset.value}; });
-  const save=el('button','small-btn',t('save'));save.type='submit';form.append(save);
-  form.append(button(t('clear'),()=>clearProvider(p.id)));
-  form.addEventListener('submit',async e=>{e.preventDefault();const n=val.value.trim()===''?null:Number(val.value);const snap=manualSnapshot(p.id,n,reset.value);if(!snap){announce('invalid');return;} await preserve(p.id,snap);delete drafts[p.id];announce('saved');render();});
-  return form;
-}
 function card(p){
   const s=data[p.id],st=statuses[p.id],f=freshness(s),busy=st==='busy';
   const container=el('article','card');container.style.setProperty('--pcolor',p.color);
-  const hdr=el('div','card-header');const chipKey=p.mode==='manual'?'manual':busy?'busy':(!permissions[p.id]?'permission':f==='stale'?'stale':s?'cached':'never');
+  const hdr=el('div','card-header');const chipKey=busy?'busy':(!permissions[p.id]?'permission':f==='stale'?'stale':s?'cached':'never');
   hdr.append(mark(p),el('div','card-name',p.name),el('span','chip'+(f==='stale'||st==='parseError'||!permissions[p.id]&&p.mode==='auto'?' warn':st==='ok'?' ok':''),t(chipKey)));container.append(hdr);
   if(s){const grid=el('div','metric-grid');for(const m of s.metrics)grid.append(metricRow(m,p));container.append(grid);}
-  else container.append(el('p','help',p.mode==='manual'?t('manualHelp'):t('noData')));
+  else container.append(el('p','help',t('noData')));
   if(p.mode==='auto'&&!permissions[p.id])container.append(el('p','help',t('permissionHelp')),button(t('connect'),()=>connect(p)));
   if(st&&st!=='ok'&&st!=='busy'&&st!=='permission')container.append(el('p','warning',t(st)));
   const v=lowest(s);if(v!==null&&v<=settings.threshold)container.append(el('p','warning',t('threshold')+' · '+v+'%'));
-  if(p.mode==='manual'){const d=el('details');d.open=!s||Boolean(drafts[p.id]);d.append(el('summary','',t('editEntry')),manualForm(p,s));container.append(d);}
   const footer=el('div','card-actions');footer.append(el('span','status',s?t('last')+' '+dateText(s.at):t('never')),link(p));
   if(p.mode==='auto'&&permissions[p.id]){const b=button(t('refreshOne'),()=>refresh(p.id));b.disabled=busy;footer.append(b);}
   container.append(footer);addDetails(container,s,p);return container;
 }
 function render(){
   restyle();setView(active);
-  $('count').textContent=settings.enabled.length+' / '+providers.length;
+  $('count').textContent=settings.enabled.length+' / '+providers.filter(p=>p.mode==='auto').length;
   const cards=$('cards');cards.replaceChildren();
   if(!settings.enabled.length){const empty=el('article','card empty');empty.append(el('h2','',t('empty')),el('p','',t('emptyHelp')),button(t('configure'),()=>setView('manage')));cards.append(empty);}
   for(const id of settings.enabled)cards.append(card(byId[id]));
@@ -82,11 +67,11 @@ function render(){
   const order=[...settings.enabled,...providers.map(p=>p.id).filter(id=>!settings.enabled.includes(id))];
   for(const id of order){
     const p=byId[id],enabled=settings.enabled.includes(id);const row=el('div','platform');row.append(mark(p));const info=el('div','platform-info');info.append(el('div','platform-name',p.name));
-    const meta=el('div','platform-meta');meta.append(el('span','small',p.mode==='auto'?t('automatic'):t('noExternal')));
+    const meta=el('div','platform-meta');meta.append(el('span','small',p.mode==='auto'?t('automatic'):t('comingSoon')));
     if(p.mode==='auto'&&enabled){meta.append(button(permissions[id]?t('removeAccess'):t('connect'),()=>permissions[id]?disconnect(p):connect(p)));}
     info.append(meta);row.append(info);
     if(enabled){const idx=settings.enabled.indexOf(id),reorder=el('div','reorder');for(const [label,step] of [['moveUp',-1],['moveDown',1]]){let b=button(step===-1?'↑':'↓',()=>move(id,step),'');b.title=t(label);b.setAttribute('aria-label',t(label)+' '+p.name);b.disabled=idx+step<0||idx+step>=settings.enabled.length;reorder.append(b);}row.append(reorder);}
-    const check=el('input');check.type='checkbox';check.checked=enabled;check.setAttribute('aria-label',t(enabled?'disable':'enable')+' '+p.name);check.addEventListener('change',()=>toggle(p,check.checked));row.append(check);list.append(row);
+    const check=el('input');check.type='checkbox';check.checked=enabled;check.disabled=p.mode!=='auto';check.setAttribute('aria-label',t(enabled?'disable':'enable')+' '+p.name);check.addEventListener('change',()=>toggle(p,check.checked));row.append(check);list.append(row);
   }
 }
 function queue(write) {const next=storageQueue.catch(()=>{}).then(write);storageQueue=next;return next;}
@@ -99,7 +84,7 @@ async function preserve(id,snapshot){
   await queue(()=>chrome.storage.local.set({['usage_'+id]:snapshot,['history_'+id]:h}));
 }
 async function clearProvider(id){
-  revisions[id]=(revisions[id]||0)+1;delete data[id];delete histories[id];delete statuses[id];delete drafts[id];
+  revisions[id]=(revisions[id]||0)+1;delete data[id];delete histories[id];delete statuses[id];
   await queue(()=>chrome.storage.local.remove(['usage_'+id,'history_'+id]));render();
 }
 async function connect(p){
@@ -119,7 +104,7 @@ async function disconnect(p){
   await clearProvider(p.id);
 }
 async function toggle(p,enabled){
-  if(enabled){if(!settings.enabled.includes(p.id))settings.enabled.push(p.id);}
+  if(enabled){if(p.mode!=='auto')return;if(!settings.enabled.includes(p.id))settings.enabled.push(p.id);}
   else{settings.enabled=settings.enabled.filter(id=>id!==p.id);revisions[p.id]=(revisions[p.id]||0)+1;}
   await saveSettings();
   if(!enabled){if(p.mode==='auto') await disconnect(p);else await clearProvider(p.id);}
@@ -145,7 +130,7 @@ async function init(){
   await chrome.storage.local.remove(['claudeData','codexData','claudePlan']);
   for(const p of providers){
     if(p.mode==='auto')permissions[p.id]=await chrome.permissions.contains({origins:[p.origin]});
-    if(settings.enabled.includes(p.id)&&(p.mode==='manual'||permissions[p.id])){const s=r['usage_'+p.id];if(s?.id===p.id&&Array.isArray(s.metrics))data[p.id]=s;if(settings.history)histories[p.id]=r['history_'+p.id]??[];}
+    if(settings.enabled.includes(p.id)&&permissions[p.id]){const s=r['usage_'+p.id];if(s?.id===p.id&&s.source==='auto'&&Array.isArray(s.metrics)){data[p.id]=s;if(settings.history)histories[p.id]=r['history_'+p.id]??[];}else await chrome.storage.local.remove(['usage_'+p.id,'history_'+p.id]);}
     else {
       if (p.mode==='auto' && !settings.enabled.includes(p.id) && permissions[p.id]) {
         await chrome.permissions.remove({origins:[p.origin]});

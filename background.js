@@ -1,11 +1,14 @@
 /* global importScripts, UsageCore */
-importScripts('lib/usage-core.js', 'lib/parse-claude.js', 'lib/parse-codex.js');
+importScripts('lib/usage-core.js', 'lib/parse-claude.js', 'lib/parse-codex.js', 'lib/parse-gemini.js', 'lib/parse-copilot.js');
 
 function readUsagePage(id) {
   // This function is executed in the isolated extension world of the chosen tab.
-  const isPage = id === 'claude' ? globalThis.isClaudeUsagePage : globalThis.isCodexUsagePage;
+  const isPage = ({claude:globalThis.isClaudeUsagePage,codex:globalThis.isCodexUsagePage,gemini:globalThis.isGeminiUsagePage,copilot:globalThis.isCopilotUsagePage})[id];
   const parse = id === 'claude' ? globalThis.parseClaude : globalThis.parseCodex;
-  if (!isPage?.(location.href) || !parse) return {kind:'noPage'};
+  if (!isPage?.(location.href)) return {kind:'noPage'};
+  if (id === 'gemini') return {kind:'parsed',data:globalThis.parseGeminiDocument(document)};
+  if (id === 'copilot') return {kind:'parsed',data:globalThis.parseCopilotDocument(document)};
+  if (!parse) return {kind:'noPage'};
   const page = new URL(location.href);
   // A Claude settings overlay may be opened from a conversation. Never traverse that conversation.
   const overlay = id === 'claude' && page.pathname !== '/settings/usage';
@@ -33,7 +36,7 @@ async function scrape(id) {
   if (!UsageCore.prefs(prefsV12).enabled.includes(id)) return {kind:'unsupported'};
   if (!await chrome.permissions.contains({origins:[p.origin]})) return {kind:'permission'};
   const tabs = await chrome.tabs.query({url:p.origin});
-  const isPage = id === 'claude' ? globalThis.isClaudeUsagePage : globalThis.isCodexUsagePage;
+  const isPage = ({claude:globalThis.isClaudeUsagePage,codex:globalThis.isCodexUsagePage,gemini:globalThis.isGeminiUsagePage,copilot:globalThis.isCopilotUsagePage})[id];
   const eligible = tabs.filter(t => t.id !== undefined && isPage(t.url));
   if (!eligible.length) return {kind:'noPage'};
   // Multiple tabs can represent different accounts. Do not silently choose between them.

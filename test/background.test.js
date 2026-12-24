@@ -15,7 +15,7 @@ function setup({enabled=['claude','codex'],granted=true,tabs=[{id:3,url:'https:/
   return {scope,calls,listener};
 }
 test('background refuses unsupported, disabled or unauthorized provider before injecting',async()=>{
-  for(const [args,id,kind] of [[{},'gemini','unsupported'],[{enabled:[]},'claude','unsupported'],[{granted:false},'claude','permission']]){
+  for(const [args,id,kind] of [[{},'cursor','unsupported'],[{enabled:[]},'claude','unsupported'],[{granted:false},'claude','permission']]){
     const {scope,calls}=setup(args);assert.equal((await scope.scrape(id)).kind,kind);assert.equal(calls.length,0);
   }
 });
@@ -32,4 +32,14 @@ test('background scoped injection normalizes only parsed data and rejects missin
 test('background rejects external sender and unrelated commands',()=>{
   const {listener}=setup();assert.equal(listener({action:'readUsage',target:'claude'},{id:'other-extension'},()=>{}),undefined);
   assert.equal(listener({action:'purchase'},{id:'this-extension'},()=>{}),undefined);
+});
+
+test('new adapters route-check before injection and request exact parser',async()=>{
+  for(const [id,url,wrong,parsed,remaining] of [
+    ['gemini','https://gemini.google.com/usage','https://gemini.google.com/app',{session:22,weekly:40},78],
+    ['copilot','https://github.com/settings/copilot/features','https://github.com/chunchunl/private-repo',{inline:24,credits:12},76]
+  ]){
+    const bad=setup({enabled:[id],tabs:[{id:1,url:wrong}],parsed});assert.equal((await bad.scope.scrape(id)).kind,'noPage');assert.equal(bad.calls.length,0);
+    const good=setup({enabled:[id],tabs:[{id:1,url}],parsed});const result=await good.scope.scrape(id);assert.equal(result.kind,'ok');assert.equal(result.snapshot.metrics[0].remaining,remaining);assert.equal(good.calls[0].files[0],'lib/parse-'+id+'.js');
+  }
 });

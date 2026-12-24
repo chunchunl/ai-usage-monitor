@@ -12,12 +12,15 @@ test('normalize Claude used and Codex remaining without guessing',()=>{
   const a=c.autoSnapshot('claude',{session:35,weekly:null},1000);
   const b=c.autoSnapshot('codex',{sessionRemaining:35,weeklyRemaining:0},1000);
   assert.equal(a.metrics[0].remaining,65);assert.equal(a.metrics[1].remaining,null);assert.equal(b.metrics[0].remaining,35);assert.equal(b.metrics[1].remaining,0);
-  assert.equal(c.autoSnapshot('claude',{session:200}),null);assert.equal(c.autoSnapshot('gemini',{session:20}),null);
+  assert.equal(c.autoSnapshot('claude',{session:200}),null);assert.equal(c.autoSnapshot('gemini',{session:20}).metrics[0].remaining,80);
 });
-test('manual entries only on manual providers and preserve 0',()=>{
-  assert.equal(c.manualSnapshot('gemini',0,'Tomorrow',1000).metrics[0].remaining,0);
-  assert.equal(c.manualSnapshot('claude',30,''),null);
-  assert.equal(c.manualSnapshot('cursor',NaN,''),null);
+test('new providers normalize actual used metrics and exclude unsupported Cursor',()=>{
+  const g=c.autoSnapshot('gemini',{session:25,weekly:100,sessionResetText:'Example'},1000);
+  assert.equal(g.metrics[0].remaining,75);assert.equal(g.metrics[1].remaining,0);
+  const gh=c.autoSnapshot('copilot',{credits:20,inline:0},1000);
+  assert.equal(gh.metrics[0].remaining,100);assert.equal(gh.metrics[1].remaining,80);
+  assert.equal(c.autoSnapshot('cursor',{session:20}),null);
+  assert.deepEqual(c.prefs({enabled:['cursor','gemini','copilot']}).enabled,['gemini','copilot']);
 });
 test('freshness explicitly classifies manual, old, and unknown',()=>{
   assert.equal(c.freshness({source:'auto',at:0},16*60*1000),'stale');
@@ -25,7 +28,7 @@ test('freshness explicitly classifies manual, old, and unknown',()=>{
   assert.equal(c.freshness(null),'unknown');assert.equal(c.lowest({metrics:[{remaining:null},{remaining:0}]}),0);
 });
 test('bounded local history keeps only numeric values, caps frequency/count and age',()=>{
-  const s=c.manualSnapshot('cursor',25,'local notes',10000000);
+  const s=c.autoSnapshot('gemini',{session:75},10000000);
   let list=c.appendHistory([{at:0,values:[]}],s,10000000);
   list=c.appendHistory(list,{...s,at:s.at+10},s.at+10);
   assert.equal(list.at(-1).values[0].remaining,25);assert.equal('reset' in list.at(-1).values[0],false);
@@ -39,7 +42,7 @@ test('English/Traditional Chinese translations have all matching keys',()=>{
   const html=fs.readFileSync('popup.html','utf8');
   for(const m of html.matchAll(/data-t="([^"]+)"/g))assert.ok(locales.en[m[1]],m[1]);
 });
-test('manifest only asks for the two supported optional origins, no static content scripts',()=>{
+test('manifest only asks for four supported optional origins, no static content scripts',()=>{
   const manifest=require('../manifest.json');
   assert.deepEqual(manifest.permissions,['storage','scripting']);
   assert.equal(manifest.host_permissions,undefined);assert.equal(manifest.content_scripts,undefined);
