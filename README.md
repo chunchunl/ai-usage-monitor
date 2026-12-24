@@ -66,7 +66,7 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-Manifest V3, Vanilla JavaScript, CSS, `node:test`, ESLint. Provider registry & normalization in `lib/usage-core.js`, provider parsers in `lib/parse-*.js`, translation keys in `lib/i18n.js`. The browser tests exercise the real popup UI against mocked extension APIs and the real DOM-reader function using intercepted fictional HTML pages. Actual installed Chrome permission dialogs and live account usage pages require separate validation. Every new automatic adapter needs verified source scope, provider metric semantics, bilingual fixtures, optional scoped permissions and explicit unsupported-page handling.
+Manifest V3, Vanilla JavaScript, CSS, `node:test`, ESLint. Provider registry & normalization in `lib/usage-core.js`, provider parsers in `lib/parse-*.js`, translation keys in `lib/i18n.js`. The browser tests exercise the real popup UI against mocked extension APIs and the real DOM-reader function using intercepted fictional HTML pages. The native-extension test runs in a separate blank Chromium profile and checks default no-host access and actual extension storage. A second test-only manifest pregrants only fixture origins to exercise real script injection into intercepted fictional pages. Run with `npx playwright install chromium` then `npm run test:extension`. Actual user-granted permission dialogs and authenticated provider page compatibility still require separate validation. Every new automatic adapter needs verified source scope, provider metric semantics, bilingual fixtures, optional scoped permissions and explicit unsupported-page handling.
 
 ## License
 

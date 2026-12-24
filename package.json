@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "lint": "eslint .",
-    "test:browser": "node scripts/browser-popup-smoke.cjs && node scripts/browser-parser-smoke.cjs"
+    "test:browser": "node scripts/browser-popup-smoke.cjs && node scripts/browser-parser-smoke.cjs",
+    "test:extension": "node scripts/browser-extension-smoke.cjs"
   },
   "devDependencies": {
     "eslint": "^9.39.5",
