@@ -57,6 +57,15 @@ async function launch(extension,profile,fn){
       await c.goto('https://claude.ai/settings/usage');await x.goto('https://chatgpt.com/settings/usage?tab=overview');
       await g.goto('https://gemini.google.com/usage');await gh.goto('https://github.com/settings/copilot/features');
       await popup.goto('chrome-extension://'+id+'/popup.html');
+      await popup.getByRole('heading',{name:'Your platforms'}).waitFor();
+      // Confirm native read independently of UI startup, and report only fixture result kinds on failure.
+      const diagnostic=await popup.evaluate(async()=>({
+        claude:(await chrome.runtime.sendMessage({action:'readUsage',target:'claude'})).kind,
+        codex:(await chrome.runtime.sendMessage({action:'readUsage',target:'codex'})).kind,
+        grants:(await chrome.permissions.getAll()).origins
+      }));
+      console.log('Fixture native read diagnostics:',JSON.stringify(diagnostic));
+      assert.equal(diagnostic.claude,'ok');assert.equal(diagnostic.codex,'ok');
       await popup.getByText('65%',{exact:true}).waitFor({timeout:15000});
       await popup.getByText('82%',{exact:true}).waitFor({timeout:15000});
       const d=await popup.evaluate(()=>chrome.storage.local.get(['usage_claude','usage_codex']));
