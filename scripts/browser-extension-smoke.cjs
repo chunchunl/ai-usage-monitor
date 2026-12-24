@@ -28,7 +28,7 @@ async function launch(extension,profile,fn){
       await popup.getByRole('checkbox',{name:'Disable Gemini'}).waitFor();
       await popup.getByRole('button',{name:'Overview',exact:true}).click();
       assert.equal((await popup.evaluate(()=>chrome.runtime.sendMessage({action:'readUsage',target:'gemini'}))).kind,'permission');
-      await popup.reload();await popup.getByText('Gemini',{exact:true}).waitFor();
+      await popup.reload();await popup.locator('#cards').getByText('Gemini',{exact:true}).waitFor();
       assert.equal(await popup.locator('input[id^="manual-"]').count(),0);
       assert.deepEqual(errors,[]);
       console.log('PASS native extension: install, worker responding, no initial host access, new-provider permission gating and persistent preferences');
